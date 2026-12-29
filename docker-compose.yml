@@ -1,0 +1,51 @@
+# Runs the dashboard with its own PostgreSQL database on one server.
+# The README explains how to use it.
+
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stock
+      POSTGRES_DB: stock
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file}
+    volumes:
+      - stock-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stock -d stock"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      USE_SAMPLE_DATA: "no"
+      DATABASE_URL: postgresql://stock:${POSTGRES_PASSWORD}@database:5432/stock
+    volumes:
+      # Holds secrets.toml with the sign-in keys, if you use sign-in.
+      - ./.streamlit:/app/.streamlit:ro
+    ports:
+      # Only this computer can open the port. Other people come in through https.
+      - "127.0.0.1:8501:8501"
+
+  # Gives the dashboard a safe https address. Start it with: --profile https
+  https:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:8501
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - https-data:/data
+
+volumes:
+  stock-data:
+  https-data:
