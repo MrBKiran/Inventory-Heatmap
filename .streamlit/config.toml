@@ -1,0 +1,11 @@
+[client]
+# People see a short message in plain words. The details go to the log.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[server]
+# The biggest file that people can send, in megabytes.
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
