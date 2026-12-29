@@ -32,15 +32,23 @@ def make_safe_for_excel(text):
     return text
 
 
+def write_number(number):
+    """550.0 becomes 550, 18.68 becomes 18.7, and a missing number stays empty."""
+    if number != number:  # only a missing number is not equal to itself
+        return ""
+    return f"{number:.1f}".removesuffix(".0")
+
+
 def make_csv(rows):
     table = rows[list(EXPORT_COLUMNS)].copy()
-    for name in ["location", "item", "unit", "category", "note"]:
-        table[name] = table[name].map(make_safe_for_excel)
-    for name in ["stock_now", "use_per_day", "days_left", "days_without_stock"]:
-        table[name] = table[name].round(1)
 
     # An empty amount means "we do not know", which is not the same as zero.
     table["suggested_order"] = table["suggested_order"].where(table["suggested_order"] > 0)
+
+    for name in ["location", "item", "unit", "category", "note"]:
+        table[name] = table[name].map(make_safe_for_excel)
+    for name in ["suggested_order", "stock_now", "use_per_day", "days_left", "days_without_stock", "on_the_way"]:
+        table[name] = table[name].map(write_number)
 
     text = table.rename(columns=EXPORT_COLUMNS).to_csv(index=False, date_format="%Y-%m-%d")
     return text.encode("utf-8-sig")  # with this, Excel reads letters from every language correctly

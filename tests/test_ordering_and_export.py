@@ -24,7 +24,7 @@ def test_the_file_has_what_a_buyer_needs():
     [row] = read_back(make_csv(list_for(days_of_stock([10] * 28, closing_stock=33))))
     assert row["Location"] == "Clinic"
     assert row["Item"] == "Soap"
-    assert float(row["Order quantity"]) == 230
+    assert row["Order quantity"] == "230"
     assert row["Unit"] == "bars"
     assert row["Runs out on"] == "2027-01-01"
     assert row["Days left"] == "3.3"
