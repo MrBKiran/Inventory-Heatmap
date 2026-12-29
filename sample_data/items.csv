@@ -1,0 +1,13 @@
+item,category,unit,pack_size,is_critical
+Amoxicillin capsules,Medicine,capsules,100,yes
+Insulin vials,Medicine,vials,10,yes
+IV saline bags,Medicine,bags,20,yes
+ORS sachets,Medicine,sachets,50,yes
+Paracetamol tablets,Medicine,tablets,100,no
+Cooking oil,Food,litres,15,no
+Lentils,Food,kg,25,no
+Rice,Food,kg,50,no
+Wheat flour,Food,kg,50,no
+Blankets,Essentials,pieces,10,no
+Sanitary pads,Essentials,packs,24,no
+Soap bars,Essentials,bars,48,no

@@ -1,0 +1,11 @@
+location,item,quantity,ordered_on,expected_on
+City Hospital,Insulin vials,462,2026-12-23,2026-12-30
+City Hospital,ORS sachets,1833,2026-12-28,2026-12-31
+City Hospital,Sanitary pads,1236,2026-12-24,2026-12-30
+Riverside Clinic,IV saline bags,454,2026-12-24,2026-12-29
+Hill Village Clinic,ORS sachets,353,2026-12-26,2027-01-01
+Hill Village Clinic,Soap bars,440,2026-12-28,2027-01-04
+NGO Relief Camp,Paracetamol tablets,4883,2026-12-26,2026-12-31
+NGO Relief Camp,Rice,4999,2026-12-28,2027-01-04
+NGO Relief Camp,Blankets,114,2026-12-27,2027-01-08
+NGO Mobile Van,Amoxicillin capsules,600,2026-12-10,2026-12-17
