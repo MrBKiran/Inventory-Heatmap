@@ -1,0 +1,43 @@
+# Runs the checks on every push, so a mistake shows up before anyone uses it.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      database:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: only-for-tests
+          POSTGRES_DB: stock_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Look for mistakes in the code style
+        run: ruff check .
+      - name: Run the tests on SQLite and PostgreSQL
+        run: python -m pytest
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:only-for-tests@localhost:5432/stock_test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the Docker image builds
+        run: docker build .

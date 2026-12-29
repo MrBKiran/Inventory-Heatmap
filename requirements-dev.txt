@@ -1,0 +1,4 @@
+# Only needed to work on the code, not to run the app.
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.8
