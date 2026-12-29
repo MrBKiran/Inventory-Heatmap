@@ -11,6 +11,7 @@ from screens.shared import (
     get_settings,
     say_after_reload,
     show_waiting_message,
+    tell_if_data_changed,
     who_is_this,
 )
 from stock import calculations, database
@@ -113,7 +114,7 @@ def show_warnings(rows):
     )
 
 
-def show_reorder_list(rows, today, version):
+def show_reorder_list(rows, newest_day, version):
     st.subheader("What to order")
     to_order = calculations.reorder_list(rows)
     if to_order.empty:
@@ -123,7 +124,7 @@ def show_reorder_list(rows, today, version):
     st.download_button(
         f"Download this list ({len(to_order)} rows)",
         make_csv(to_order),
-        file_name=f"reorder_list_{today:%Y-%m-%d}.csv",
+        file_name=f"reorder_list_{newest_day:%Y-%m-%d}.csv",
         mime="text/csv",
         icon=":material/download:",
     )
@@ -157,17 +158,21 @@ def show_reorder_list(rows, today, version):
         )
         who = who_is_this("order-name")
         if st.form_submit_button("Save ticked orders"):
-            save_ticked_orders(edited, who, today)
+            save_ticked_orders(edited, who, newest_day)
 
 
-def save_ticked_orders(table, who, today):
+def save_ticked_orders(table, who, newest_day):
+    # The sample data stands still in time, so its "today" is the last day it has.
+    settings = get_settings()
+    ordered_on = newest_day if settings.use_sample_data else settings.today()
     try:
         new_orders = orders_from_ticked_rows(table, who)
-        database.save_orders(get_engine(), new_orders, who, today)
+        database.save_orders(get_engine(), new_orders, who, ordered_on)
     except (OrderProblem, database.ChangedBySomeoneElse) as problem:
         st.warning(str(problem))
         return
-    say_after_reload(f"Saved {len(new_orders)} orders. You can follow them on the Orders page.")
+    how_many = "1 order" if len(new_orders) == 1 else f"{len(new_orders)} orders"
+    say_after_reload(f"Saved {how_many}. You can follow them on the Orders page.")
 
 
 def show_one_item(rows):
@@ -230,6 +235,7 @@ newest_day = overview["counted_on"].max().date()
 
 st.title("Stock health")
 show_waiting_message()
+tell_if_data_changed(version)
 st.caption(
     f"Counted on {newest_day:%d %B %Y}. "
     f"{overview['location'].nunique()} places, {overview['item'].nunique()} items."

@@ -15,7 +15,7 @@ def text_in_box(row):
     if row.status == calculations.OUT_OF_STOCK:
         return "0"
     if row.status == calculations.NOT_USED:
-        return "none"
+        return "unused"
     if row.days_left < 1:
         return "<1"
     if row.days_left >= 1000:

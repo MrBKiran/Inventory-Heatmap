@@ -49,10 +49,16 @@ def get_results(version):
     return overview, calculations.find_count_problems(daily)
 
 
-def get_overview_or_stop():
-    """The table with every place and item. If there is no data yet, say what to do."""
+def get_overview():
+    """The table with every place and item. It is None when there is no data yet."""
     version = database.read_version(get_engine())
     overview, count_problems = get_results(version)
+    return overview, count_problems, version
+
+
+def get_overview_or_stop():
+    """The same, but if there is no data yet, say what to do and stop the screen."""
+    overview, count_problems, version = get_overview()
     if overview is None:
         st.info("There is no stock data yet. Open **Stock files** in the menu and add your first file.")
         st.stop()
@@ -76,7 +82,19 @@ def show_problem(code):
 def say_after_reload(message):
     """Keep a message until the page has loaded again with the new numbers."""
     st.session_state["message"] = message
+    st.session_state.pop("version_seen", None)  # this change was our own, so it is no surprise
     st.rerun()
+
+
+def tell_if_data_changed(version):
+    """Say so when someone else changed the data while this page was open."""
+    version_seen = st.session_state.get("version_seen", version)
+    st.session_state["version_seen"] = version
+    if version_seen != version:
+        st.info(
+            "Someone else added a file or an order while you had this page open, so the numbers are new. "
+            "If you had ticked any rows, nothing was saved. Please tick them again."
+        )
 
 
 def show_waiting_message():

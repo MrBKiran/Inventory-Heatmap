@@ -1,11 +1,13 @@
 """Opens every screen the way Streamlit does, and checks what people would see."""
 
+import importlib
 from datetime import date
 
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from screens.shared import get_settings
 from screens.sign_in import may_come_in
 from stock import database
 from stock.import_file import check_stock_file
@@ -83,6 +85,20 @@ def test_old_data_gets_a_warning(start_app, database_url):
     assert any("days old" in warning.value for warning in app.warning)
 
 
+def test_a_change_by_someone_else_is_announced(sample_app):
+    def notes():
+        return [info.value for info in sample_app.info if "Someone else" in info.value]
+
+    assert not notes()
+    engine = database.connect(get_settings().database_url)
+    with database.change_data(engine):
+        pass  # another person saves something
+    sample_app.run()
+    assert len(notes()) == 1
+    sample_app.run()
+    assert not notes()
+
+
 def test_closing_an_order_on_the_screen(sample_app):
     sample_app.switch_page("screens/orders.py").run()
     open_before = len(sample_app.selectbox[0].options)
@@ -107,6 +123,12 @@ def test_an_error_shows_a_code_and_no_details(start_app, database_url, monkeypat
     app.run()
     assert "give them the code" in app.error[0].value
     assert "secret" not in app.error[0].value
+
+
+def test_the_packages_for_sign_in_are_installed():
+    # Streamlit loads these only when someone presses "Sign in", so a missing
+    # package would otherwise go unnoticed until the first person tries.
+    importlib.import_module("authlib.integrations.starlette_client")
 
 
 ALLOWED = ("asha@example.org", "@clinic.example")

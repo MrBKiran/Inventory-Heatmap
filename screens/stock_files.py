@@ -4,7 +4,7 @@ import streamlit as st
 
 from screens.shared import (
     get_engine,
-    get_overview_or_stop,
+    get_overview,
     get_settings,
     say_after_reload,
     show_waiting_message,
@@ -39,11 +39,26 @@ def show_check_result(checked):
         st.success(f"{len(checked.good):,} lines are fine and ready to save.")
 
 
+def file_box(label, kind):
+    """
+    A box to drop a file in.
+
+    Streamlit keeps the file in the box until the key changes. After a save we
+    change the key, so the box is empty and nobody saves the same file twice.
+    """
+    files_saved = st.session_state.get("files_saved", 0)
+    return st.file_uploader(label, type=["csv", "txt"], key=f"{kind}-file-{files_saved}")
+
+
+def empty_the_boxes():
+    st.session_state["files_saved"] = st.session_state.get("files_saved", 0) + 1
+
+
 def show_stock_upload():
     st.subheader("Add daily stock")
     show_example(STOCK_COLUMNS, "2026-12-28,City Hospital,ORS sachets,1200,0,115,1085,3")
     st.caption("Sending a corrected file is safe. Lines for the same place, item and day replace the old ones.")
-    upload = st.file_uploader("Daily stock file (CSV)", type=["csv", "txt"], key="stock-file")
+    upload = file_box("Daily stock file (CSV)", "stock")
     if not upload:
         return
 
@@ -57,6 +72,7 @@ def show_stock_upload():
     if st.button("Save stock", type="primary", disabled=checked.good.empty or not who):
         database.save_stock_rows(get_engine(), checked.good, checked.bad, upload.name, who)
         log.info("Saved %s good and %s bad stock rows", len(checked.good), len(checked.bad))
+        empty_the_boxes()
         say_after_reload(f"Saved {len(checked.good):,} lines from {upload.name}. The dashboard is up to date.")
 
 
@@ -67,7 +83,7 @@ def show_items_upload():
         "Orders are rounded up to full packs (pack_size). "
         "Critical items (is_critical = yes) come first in the list of what to order."
     )
-    upload = st.file_uploader("Items file (CSV)", type=["csv", "txt"], key="items-file")
+    upload = file_box("Items file (CSV)", "items")
     if not upload:
         return
 
@@ -78,11 +94,11 @@ def show_items_upload():
     show_check_result(checked)
     if st.button("Save items", type="primary", disabled=checked.good.empty):
         database.save_items(get_engine(), checked.good)
+        empty_the_boxes()
         say_after_reload(f"Saved {len(checked.good)} items.")
 
 
-def show_items_without_facts():
-    overview, _, _ = get_overview_or_stop()
+def show_items_without_facts(overview):
     known = set(database.read_items(get_engine())["item"])
     unknown = sorted(set(overview["item"]) - known)
     if unknown:
@@ -124,8 +140,7 @@ def show_old_uploads():
     st.dataframe(bad, hide_index=True, width="stretch", column_config=BAD_ROW_LOOKS)
 
 
-def show_count_problems():
-    _, problems, _ = get_overview_or_stop()
+def show_count_problems(problems):
     st.subheader("Counts that do not add up")
     if problems.empty:
         st.write("All counts add up.")
@@ -155,5 +170,8 @@ show_waiting_message()
 show_stock_upload()
 show_items_upload()
 show_old_uploads()
-show_count_problems()
-show_items_without_facts()
+
+overview, count_problems, _ = get_overview()
+if overview is not None:
+    show_count_problems(count_problems)
+    show_items_without_facts(overview)
